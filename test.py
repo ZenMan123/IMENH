@@ -5,6 +5,8 @@
 
 import os
 
+os.chdir(os.path.dirname(os.path.abspath(__file__)))  # данные и веса ищутся рядом со скриптом
+
 import matplotlib
 
 matplotlib.use("Agg")

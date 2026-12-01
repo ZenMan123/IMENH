@@ -6,6 +6,7 @@
 import os
 
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"  # нужно для детерминированного cuBLAS, до первого обращения к CUDA
+os.chdir(os.path.dirname(os.path.abspath(__file__)))  # данные и веса ищутся рядом со скриптом
 
 import random
 import time
