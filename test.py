@@ -18,24 +18,32 @@ from nafnet import NAFNet
 from support import QECNN, psnr, read_yuv
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"Устройство: {device}", flush=True)
+print("Загрузка тестовых кадров...", flush=True)
 raw, comp = read_yuv("testrawyuv"), read_yuv("testcompyuv")
+print(f"Кадров: {len(raw)}", flush=True)
+print("Загрузка моделей: QECNN (best_model2026.pth), NAFNet (nafnet.pt)", flush=True)
 qecnn = QECNN().to(device).eval()
 qecnn.load_state_dict(torch.load("best_model2026.pth", map_location=device, weights_only=True))
 nafnet = NAFNet().to(device).eval()
 nafnet.load_state_dict(torch.load("nafnet.pt", map_location=device, weights_only=True))
 
+print("Подсчёт PSNR...", flush=True)
 scores = []  # строка на кадр: PSNR x265, QECNN, NAFNet
 with torch.no_grad():
     for i in range(len(raw)):
         x, ref = comp[i : i + 1].to(device), raw[i : i + 1].to(device)
         outputs = [x, qecnn(x), nafnet(x).clamp(0, 1)]
         scores.append([psnr(ref, o).item() for o in outputs])
+        if (i + 1) % 10 == 0:
+            print(f"  кадров обработано: {i + 1}/{len(raw)}", flush=True)
 scores = np.array(scores)
 x265, base, ours = scores.mean(0)
 print(f"x265   {x265:.3f} dB")
 print(f"QECNN  {base:.3f} dB")
 print(f"NAFNet {ours:.3f} dB  (+{ours - x265:.3f} к x265, +{ours - base:.3f} к QECNN)")
 
+print("Сохранение таблицы и графиков в results/...", flush=True)
 os.makedirs("results", exist_ok=True)
 np.savetxt("results/psnr.csv", scores, delimiter=",", fmt="%.4f", header="x265,qecnn,nafnet", comments="")
 
@@ -68,3 +76,4 @@ for ax, im, name in zip(axes, images, names):
 fig.suptitle(f"тестовое изображение {i}")
 fig.tight_layout()
 fig.savefig(f"results/example_{i}.png", dpi=150)
+print(f"Сохранено: results/psnr.csv, results/psnr.png, results/example_{i}.png")

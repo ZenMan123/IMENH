@@ -28,10 +28,14 @@ torch.backends.cudnn.deterministic = True
 torch.use_deterministic_algorithms(True)  # ошибка, если какая-то операция недетерминирована
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+print(f"Устройство: {device}", flush=True)
+print("Загрузка обучающих кадров...", flush=True)
 raw = read_yuv("trainrawyuv").to(device)
 comp = read_yuv("traincompyuv").to(device)
+print(f"Кадров: {len(raw)}, размер {raw.shape[3]}x{raw.shape[2]}", flush=True)
 
 model = NAFNet().to(device)
+print(f"NAFNet: {sum(p.numel() for p in model.parameters()) / 1e6:.1f} млн параметров", flush=True)
 optimizer = torch.optim.AdamW(model.parameters(), lr=LR, betas=(0.9, 0.9), weight_decay=0)
 scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, ITERS, eta_min=1e-7)
 
@@ -50,6 +54,7 @@ def random_batch():
     return inp, tgt
 
 
+print(f"Обучение: {ITERS} итераций, батч {BATCH} патчей {PATCH}x{PATCH}", flush=True)
 start = time.time()
 for it in range(1, ITERS + 1):
     inp, tgt = random_batch()
@@ -62,4 +67,4 @@ for it in range(1, ITERS + 1):
         print(f"iter {it}/{ITERS}  train PSNR {-loss.item():.2f} dB  {time.time() - start:.0f} s", flush=True)
 
 torch.save(model.state_dict(), "nafnet.pt")
-print("saved nafnet.pt")
+print(f"Готово за {time.time() - start:.0f} s, веса сохранены в nafnet.pt")
